@@ -27,6 +27,22 @@ p{margin:0 0 12px;color:var(--mut)}
 ol,ul{padding-left:20px;margin:0;color:var(--mut)}li{margin-bottom:10px}li b{color:var(--ink)}
 .note{font-size:14px;color:var(--mut)}
 footer{padding:30px 0 40px;text-align:center}
+.thanks-trigger{margin-top:16px}
+.thanks-overlay{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(8,15,30,.68);backdrop-filter:blur(7px);opacity:0}
+.thanks-overlay.is-open{display:flex;animation:thanksFade .3s ease forwards}
+.thanks-card{position:relative;width:min(100%,420px);padding:30px 22px 22px;border-radius:26px;background:var(--card);border:1px solid var(--ln);box-shadow:0 24px 80px rgba(0,0,0,.28);text-align:center;transform:translateY(18px) scale(.96);animation:thanksPop .45s cubic-bezier(.2,.8,.2,1) forwards}
+.thanks-card p{margin:12px 0}
+.thanks-card .thanks-sign{font-weight:600;color:var(--ink)}
+.thanks-heart{font-size:58px;line-height:1.3;animation:heartBeat 1.1s ease-in-out infinite}
+.thanks-close{position:absolute;right:12px;top:12px;width:38px;min-height:38px;padding:0;border-radius:50%;background:transparent;border:1px solid var(--ln);color:var(--ink);font-size:24px}
+.thanks-particles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.thanks-particle{position:absolute;bottom:12%;font-size:22px;animation:heartFloat 1.8s ease-out forwards;opacity:0}
+@keyframes thanksFade{to{opacity:1}}
+@keyframes thanksPop{to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes heartBeat{50%{transform:scale(1.13)}}
+@keyframes heartFloat{0%{opacity:0;transform:translateY(20px) scale(.6) rotate(0)}15%{opacity:1}100%{opacity:0;transform:translateY(-75vh) scale(1.2) rotate(24deg)}}
+body.thanks-lock{overflow:hidden}
+
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 /* Smooth entrance and scroll reveal */
@@ -58,7 +74,19 @@ footer{padding:30px 0 40px;text-align:center}
 </section>
 
 <section id="promptpay"><h2>พร้อมเพย์</h2><p>สแกนด้วยแอปธนาคารไหนก็ได้ แล้วใส่จำนวนเงินเองในแอป</p>
-<div class="cd"><div class="qr" id="qr"></div><div class="note">กดค้างที่รูป QR เพื่อบันทึกลงเครื่อง</div></div></section>
+<div class="cd"><div class="qr" id="qr"></div><div class="note">กดค้างที่รูป QR เพื่อบันทึกลงเครื่อง</div></div>
+<div class="thanks-trigger"><button type="button" id="thanksBtn" style="width:100%">โอนเรียบร้อยแล้ว ❤️</button><p class="note" style="text-align:center;margin:8px 0 0">กดปุ่มนี้หลังจากโอนเงินสำเร็จแล้ว</p></div>
+<div class="thanks-overlay" id="thanksOverlay" role="dialog" aria-modal="true" aria-labelledby="thanksTitle" aria-hidden="true">
+  <div class="thanks-card">
+    <button type="button" class="thanks-close" id="thanksClose" aria-label="ปิด">×</button>
+    <div class="thanks-heart" aria-hidden="true">💖</div>
+    <h2 id="thanksTitle">ขอบคุณจากใจจริง!</h2>
+    <p>ขอบคุณที่สนับสนุนการสร้างเรื่องราวและแอนิเมชันของเรา ทุกการสนับสนุนเป็นกำลังใจสำคัญที่ทำให้เราสร้างผลงานใหม่ ๆ ต่อไปได้</p>
+    <p class="thanks-sign">แล้วพบกันในเรื่องราวครั้งหน้านะ ✨</p>
+    <button type="button" id="thanksDone" style="width:100%">ยินดีเสมอ 💛</button>
+  </div>
+  <div class="thanks-particles" id="thanksParticles" aria-hidden="true"></div>
+</div></section>
 
 <section id="help"><h2>วิธีโอน</h2>
 <div class="cd"><ol><li>กดค้างที่รูป QR แล้วเลือก <b>บันทึกรูปภาพ</b></li><li>เปิดแอปธนาคาร กด <b>สแกน</b> แล้วเลือก <b>รูปภาพ/อัลบั้ม</b></li><li>ใส่จำนวนเงินที่ต้องการ ตรวจชื่อบัญชีที่แอปแสดง แล้วยืนยันการโอน</li></ol>
@@ -73,6 +101,30 @@ const $=i=>document.getElementById(i),root=document.documentElement;
 if(CFG.qr){const im=new Image();im.alt='QR พร้อมเพย์สำหรับสนับสนุนช่อง';im.src=CFG.qr;$('qr').appendChild(im)}else $('qr').textContent='ยังไม่ได้ใส่รูป QR พร้อมเพย์';
 try{const s=localStorage.getItem('th');if(s)root.dataset.theme=s}catch(e){}
 $('th').onclick=()=>{const d=root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;root.dataset.theme=d?'light':'dark';try{localStorage.setItem('th',root.dataset.theme)}catch(e){}};
+
+
+/* Thank-you animation: this is a visitor-triggered message, not payment verification. */
+const thanksOverlay=$('thanksOverlay');
+function closeThanks(){thanksOverlay.classList.remove('is-open');thanksOverlay.setAttribute('aria-hidden','true');document.body.classList.remove('thanks-lock');}
+$('thanksBtn').addEventListener('click',()=>{
+  thanksOverlay.classList.add('is-open');
+  thanksOverlay.setAttribute('aria-hidden','false');
+  document.body.classList.add('thanks-lock');
+  $('thanksClose').focus();
+  const layer=$('thanksParticles');layer.replaceChildren();
+  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const symbols=['💗','💖','💕','✨','❤️'];
+    for(let i=0;i<18;i++){
+      const p=document.createElement('span');p.className='thanks-particle';
+      p.textContent=symbols[i%symbols.length];p.style.left=(4+Math.random()*92)+'%';
+      p.style.animationDelay=(Math.random()*.65)+'s';layer.appendChild(p);
+    }
+  }
+});
+$('thanksClose').addEventListener('click',closeThanks);
+$('thanksDone').addEventListener('click',closeThanks);
+thanksOverlay.addEventListener('click',e=>{if(e.target===thanksOverlay)closeThanks();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&thanksOverlay.classList.contains('is-open'))closeThanks();});
 
 // Progressive reveal on scroll; QR image content remains unchanged.
 if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
